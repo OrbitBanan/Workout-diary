@@ -46,7 +46,7 @@ export async function login(data: {
     )
 
     if (!passwordMatches) {
-        throw new Error('INVALID CREDENTIALS')
+        throw new Error('INVALID_CREDENTIALS')
     }
 
     const accessToken = createAccessToken(user.id)

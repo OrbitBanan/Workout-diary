@@ -1,11 +1,7 @@
-type WorkoutStatus = 'TRAINING' | 'REST'
-
-export type Workout = {
-    id: string
-    userId: string
-    date: string
-    status: WorkoutStatus
-}
+import type {
+    Workout,
+    WorkoutStatus
+} from './workout.types'
 
 const workouts: Workout[] = []
 
@@ -55,6 +51,7 @@ export function updateWorkout(
     }
 
     workout.status = status
+    workout.updatedAt = new Date().toISOString()
 
     return workout
 }

@@ -43,14 +43,14 @@ export function getWorkouts(
 }
 
 export function getWorkout(
-    date: string
-): Promise<WorkoutDay[]> {
+    date: string,
+): Promise<WorkoutDay> {
     const accessToken = getAccessToken()
 
-    return apiClient(`/workout/${date}`, {
+    return apiClient<WorkoutDay>(`/workouts/${date}`, {
         headers: {
-            Authorization: `Bearer ${accessToken}`,
-        },
+            Authorization: `Bearer ${accessToken}`
+        }
     })
 }
 

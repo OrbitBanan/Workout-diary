@@ -7,6 +7,33 @@ import {
     deleteWorkoutDay,
 } from './workout.service'
 
+function handleWorkoutDateError(
+    error: unknown,
+    res: Response,
+): boolean {
+    if (!(error instanceof Error)) {
+        return false
+    }
+
+    if (error.message === 'INVALID_WORKOUT_DATE') {
+        res.status(400).json({
+            message: 'Некорректная дата. Используйте формат YYYY-MM-DD'
+        })
+
+        return true
+    }
+
+    if (error.message === 'INVALID_WORKOUT_DATE_RANGE') {
+        res.status(400).json({
+            message: 'Дата начала не может быть позже даты окончания'
+        })
+
+        return true
+    }
+
+    return false
+}
+
 export function createWorkoutController(
     req: Request,
     res: Response,
@@ -20,7 +47,7 @@ export function createWorkoutController(
             return
         }
 
-        const { date, status } = req.body
+        const { date, status } = req.body ?? {}
 
         const workout = createWorkoutDay({
             userId: req.userId,
@@ -30,19 +57,31 @@ export function createWorkoutController(
 
         res.status(201).json(workout)
     } catch (error) {
-            if (error instanceof Error) {
-                if (error.message === 'WORKOUT_ALREADY_EXISTS') {
-                    res.status(409).json({
-                        message: 'Тренировка на эту дату уже существует'
-                    })
+        if (handleWorkoutDateError(error, res)) {
+            return
+        }
 
-                    return
-                }
+        if (error instanceof Error) {
+            if (error.message === 'INVALID_WORKOUT_STATUS') {
+                res.status(400).json({
+                    message: 'Недопустимый статус тренировки',
+                })
+                
+                return
             }
+
+            if (error.message === 'WORKOUT_ALREADY_EXISTS') {
+                res.status(409).json({
+                    message: 'Тренировка на эту дату уже существует'
+                })
+
+                return
+            }
+        }
             
-            res.status(500).json({
-                message: 'Internal server error',
-            })
+        res.status(500).json({
+            message: 'Internal server error',
+        })
     }
 }
 
@@ -77,7 +116,11 @@ export function getWorkoutsController(
         })
 
         res.status(200).json(workouts)
-    } catch {
+    } catch (error) {
+        if (handleWorkoutDateError(error, res)) {
+            return
+        }
+
         res.status(500).json({
             message: 'Iternal server error'
         })
@@ -121,7 +164,11 @@ export function getWorkoutController(
         }
 
         res.status(200).json(workout)
-    } catch {
+    } catch (error) {
+        if (handleWorkoutDateError(error, res)) {
+            return
+        }
+
         res.status(500).json({
             message: 'Iternal server error'
         })
@@ -142,19 +189,11 @@ export function updateWorkoutController(
         }
 
         const { id } = req.params
-        const { status } = req.body
+        const { status } = req.body ?? {}
 
         if (typeof id !== 'string') {
             res.status(400).json({
                 message: 'Workout ID is required',
-            })
-
-            return
-        }
-
-        if (status !== 'TRAINING' && status !== 'REST') {
-            res.status(400).json({
-                message: 'Invalid workout status',
             })
 
             return
@@ -168,15 +207,22 @@ export function updateWorkoutController(
 
         res.status(200).json(workout)
     } catch (error) {
-        if (
-            error instanceof Error &&
-            error.message === 'WORKOUT_NOT_FOUND'
-        ) {
-            res.status(404).json({
-                message: 'Workout not found',
-            })
+        if (error instanceof Error) {
+            if (error.message === 'INVALID_WORKOUT_STATUS') {
+                res.status(400).json({
+                    message: 'Недопустимый статус тренировки',
+                })
 
-            return
+                return
+            }
+
+            if (error.message === 'WORKOUT_NOT_FOUND') {
+                res.status(404).json({
+                    message: 'Workout not found',
+                })
+
+                return
+            }
         }
 
         res.status(500).json({
