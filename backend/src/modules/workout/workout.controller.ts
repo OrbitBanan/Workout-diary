@@ -4,6 +4,7 @@ import {
     getWorkouts,
     getWorkout,
     updateWorkoutDay,
+    applyWorkoutTemplate,
     deleteWorkoutDay,
 } from './workout.service'
 
@@ -47,12 +48,13 @@ export function createWorkoutController(
             return
         }
 
-        const { date, status } = req.body ?? {}
+        const { date, status, templateId } = req.body ?? {}
 
         const workout = createWorkoutDay({
             userId: req.userId,
             date,
-            status
+            status,
+            templateId,
         })
 
         res.status(201).json(workout)
@@ -68,6 +70,24 @@ export function createWorkoutController(
                 })
                 
                 return
+            }
+
+            if (error.message === 'INVALID_TEMPLATE_ID') {
+                res.status(400).json({
+                    message: 'Некорректный идентификатор шаблона'
+                })
+            }
+
+            if (error.message === 'TEMPLATE_NOT_ALLOWED_FOR_REST') {
+                res.status(400).json({
+                    message: 'Нельзя применить шаблон к дню отдыха'
+                })
+            }
+
+            if (error.message === 'TEMPLATE_NOT_FOUND') {
+                res.status(404).json({
+                    message: 'Шаблон тренировки не найден'
+                })
             }
 
             if (error.message === 'WORKOUT_ALREADY_EXISTS') {
@@ -216,12 +236,92 @@ export function updateWorkoutController(
                 return
             }
 
+            if (error.message === 'WORKOUT_HAS_EXERCISES') {
+                res.status(409).json({
+                    message: 'Нельзя изменить статус на день отдыха, пока тренировка содержит упражнения',
+                })
+
+                return
+            }
+
             if (error.message === 'WORKOUT_NOT_FOUND') {
                 res.status(404).json({
                     message: 'Workout not found',
                 })
 
                 return
+            }
+        }
+
+        res.status(500).json({
+            message: 'Internal server error',
+        })
+    }
+}
+
+export function applyWorkoutTemplateController(
+    req: Request,
+    res: Response,
+) {
+    try {
+        if (!req.userId) {
+            res.status(401).json({
+                message: 'Authorization required'
+            })
+
+            return
+        }
+
+        const { id } = req.params
+        const { templateId } = req.body ?? {}
+
+        if (typeof id !== 'string') {
+            res.status(400).json({
+                message: 'Не указан идентификатор тренировки',
+            })
+
+            return
+        }
+
+        const workout = applyWorkoutTemplate({
+            userId: req.userId,
+            workoutId: id,
+            templateId,
+        })
+
+        res.status(200).json(workout)
+    } catch (error) {
+        if (error instanceof Error) {
+            switch (error.message) {
+                case 'INVALID_TEMPLATE_ID':
+                    res.status(400).json({
+                        message: 'Некорректный идентификатор шаблона',
+                    })
+                    return
+
+                case 'WORKOUT_NOT_FOUND':
+                    res.status(404).json({
+                        message: 'Тренировка не найдена',
+                    })
+                    return
+
+                case 'WORKOUT_IS_REST':
+                    res.status(409).json({
+                        message: 'Нельзя применить шаблон к дню отдыха',
+                    })
+                    return
+
+                case 'WORKOUT_HAS_EXERCISES':
+                    res.status(409).json({
+                        message: 'Тренировка уже содержит упражнения',
+                    })
+                    return
+
+                case 'TEMPLATE_NOT_FOUND':
+                    res.status(404).json({
+                        message: 'Шаблон тренировки не найден',
+                    })
+                    return
             }
         }
 

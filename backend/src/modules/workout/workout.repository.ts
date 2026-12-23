@@ -1,6 +1,7 @@
 import type {
     Workout,
-    WorkoutStatus
+    WorkoutExercise,
+    WorkoutStatus,
 } from './workout.types'
 
 const workouts: Workout[] = []
@@ -13,6 +14,17 @@ export function findWorkoutByDate(
         (workout) =>
             workout.userId === userId &&
             workout.date === date,
+    )
+}
+
+export function findWorkoutById(
+    userId: string,
+    workoutId: string,
+) {
+    return workouts.find(
+        (workout) =>
+            workout.id === workoutId &&
+            workout.userId === userId,
     )
 }
 
@@ -36,21 +48,26 @@ export function findWorkoutByDateRange(
 }
 
 export function updateWorkout(
-    userId: string,
-    workoutId: string,
+    workout: Workout,
     status: WorkoutStatus,
 ) {
-    const workout = workouts.find(
-        (workout) =>
-            workout.id === workoutId &&
-            workout.userId === userId,
-    )
-
-    if (!workout) {
-        return undefined
-    }
-
     workout.status = status
+    workout.updatedAt = new Date().toISOString()
+
+    return workout
+}
+
+export function applyTemplateToWorkout(
+    workout: Workout,
+    data: {
+        templateId: string
+        templateName: string
+        exercises: WorkoutExercise[]
+    },
+) {
+    workout.templateId = data.templateId
+    workout.templateName = data.templateName
+    workout.exercises = data.exercises
     workout.updatedAt = new Date().toISOString()
 
     return workout
